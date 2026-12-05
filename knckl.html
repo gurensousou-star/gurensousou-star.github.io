@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>KNCKL</title>
+<style>
+  :root {
+    --bg: #FBFAFF; --fg: #1E1A3A; --muted: #6B6880; --card: #FFFFFF; --line: #E4E1F2;
+    --accent: #5B4FD6; --accent-fg: #FFFFFF; --soft: #EEEDFE; --err: #B4322F;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #14121F; --fg: #F1EFFC; --muted: #A9A6BD; --card: #1E1B2D; --line: #2F2B44;
+            --accent: #8F86F0; --accent-fg: #14121F; --soft: #26223A; --err: #F09595; }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body { background: var(--bg); color: var(--fg); font-family: system-ui, -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif;
+         display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 24px 20px; text-align: center; }
+  .logo { font-size: 44px; font-weight: 800; letter-spacing: .18em; margin: 0 0 4px; padding-left: .18em; }
+  .kana { color: var(--muted); font-size: 13px; letter-spacing: .3em; margin: 0 0 28px; }
+  .knuckles { display: flex; gap: 10px; justify-content: center; margin-bottom: 28px; }
+  .knuckles span { width: 22px; height: 22px; border-radius: 7px; background: var(--accent); opacity: .9; }
+  .knuckles span:nth-child(2), .knuckles span:nth-child(3) { transform: translateY(-6px); }
+  .tagline { font-size: 17px; line-height: 1.6; margin: 0 0 32px; }
+  .card { width: 100%; max-width: 360px; background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 22px 20px; }
+  button { width: 100%; padding: 15px; border: 0; border-radius: 12px; background: var(--accent); color: var(--accent-fg);
+           font-size: 16px; font-weight: 700; cursor: pointer; }
+  button:disabled { opacity: .45; cursor: default; }
+  button.ghost { background: var(--soft); color: var(--fg); margin-top: 10px; }
+  .note { color: var(--muted); font-size: 12.5px; margin: 12px 0 0; line-height: 1.6; }
+  .err { color: var(--err); font-size: 13px; margin: 12px 0 0; min-height: 1em; }
+  .hello { font-size: 15px; color: var(--muted); margin: 0; }
+  .name { font-size: 24px; font-weight: 800; margin: 4px 0 18px; word-break: break-all; }
+  .hidden { display: none; }
+  .soon { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 10px; background: var(--line); color: var(--muted); margin-left: 6px; vertical-align: middle; }
+</style>
+</head>
+<body>
+
+<h1 class="logo">KNCKL</h1>
+<p class="kana">ナックル</p>
+<div class="knuckles" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+<p class="tagline">同じ趣味の人と、街で出会って<br>拳を合わせよう。</p>
+
+<div class="card" id="loginCard">
+  <button id="loginBtn">Piでログイン</button>
+  <p class="err" id="err"></p>
+  <p class="note">Pi Browserで開いてね。<br>ユーザー名だけを受け取ります。</p>
+</div>
+
+<div class="card hidden" id="homeCard">
+  <p class="hello">ようこそ</p>
+  <p class="name" id="username"></p>
+  <button disabled>趣味を登録する<span class="soon">準備中</span></button>
+  <button class="ghost" disabled>グータッチモード<span class="soon">準備中</span></button>
+</div>
+
+<script src="https://sdk.minepi.com/pi-sdk.js"></script>
+<script>
+  const $ = id => document.getElementById(id);
+  const showErr = msg => { $('err').textContent = msg; };
+
+  let piReady = false;
+  try {
+    Pi.init({ version: "2.0", sandbox: false });
+    piReady = true;
+  } catch (e) {
+    showErr('Pi SDKを読み込めませんでした。Pi Browserで開いているか確認してね。');
+  }
+
+  // Required by the SDK. KNCKL doesn't take payments yet, so just log it.
+  function onIncompletePaymentFound(payment) { console.log('incomplete payment', payment); }
+
+  function showHome(user) {
+    $('username').textContent = '@' + user.username;
+    $('loginCard').classList.add('hidden');
+    $('homeCard').classList.remove('hidden');
+  }
+
+  $('loginBtn').onclick = async () => {
+    if (!piReady) return;
+    showErr('');
+    $('loginBtn').disabled = true;
+    $('loginBtn').textContent = 'ログイン中…';
+    try {
+      const auth = await Pi.authenticate(['username'], onIncompletePaymentFound);
+      showHome(auth.user);
+    } catch (e) {
+      console.error(e);
+      showErr('ログインできませんでした。もう一度試してね。');
+      $('loginBtn').disabled = false;
+      $('loginBtn').textContent = 'Piでログイン';
+    }
+  };
+</script>
+</body>
+</html>
