@@ -2,144 +2,97 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>グータッチ 動作チェック</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>KNCKL</title>
 <style>
-  :root { --bg:#fff; --fg:#26215C; --muted:#5F5E5A; --card:#F6F5FE; --line:#D3D1C7; --accent:#534AB7; --ok:#0F6E56; --ng:#A32D2D; }
-  @media (prefers-color-scheme: dark) { :root { --bg:#17151f; --fg:#ECEBFA; --muted:#B4B2A9; --card:#221f2e; --line:#3a3648; --accent:#AFA9EC; --ok:#5DCAA5; --ng:#F09595; } }
+  :root {
+    --bg: #FBFAFF; --fg: #1E1A3A; --muted: #6B6880; --card: #FFFFFF; --line: #E4E1F2;
+    --accent: #5B4FD6; --accent-fg: #FFFFFF; --soft: #EEEDFE; --err: #B4322F;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #14121F; --fg: #F1EFFC; --muted: #A9A6BD; --card: #1E1B2D; --line: #2F2B44;
+            --accent: #8F86F0; --accent-fg: #14121F; --soft: #26223A; --err: #F09595; }
+  }
   * { box-sizing: border-box; }
-  body { margin:0; padding:16px; font-family: system-ui, sans-serif; background:var(--bg); color:var(--fg); line-height:1.6; }
-  h1 { font-size:20px; margin:0 0 4px; }
-  .sub { color:var(--muted); font-size:13px; margin:0 0 16px; }
-  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:12px 14px; margin-bottom:12px; }
-  .card h2 { font-size:15px; margin:0 0 6px; }
-  .row { display:flex; justify-content:space-between; gap:8px; font-size:14px; }
-  .ok { color:var(--ok); font-weight:600; }
-  .ng { color:var(--ng); font-weight:600; }
-  button { width:100%; padding:12px; margin-top:8px; border:0; border-radius:10px; background:var(--accent); color:var(--bg); font-size:15px; font-weight:600; }
-  .big { font-size:34px; font-weight:700; text-align:center; margin:6px 0; font-variant-numeric: tabular-nums; }
-  .bar { height:10px; background:var(--line); border-radius:5px; overflow:hidden; }
-  .bar i { display:block; height:100%; width:0; background:var(--accent); transition:width .05s; }
-  ol { margin:4px 0 0; padding-left:20px; font-size:13px; }
-  #log { font-family: ui-monospace, monospace; font-size:12px; white-space:pre-wrap; max-height:160px; overflow:auto; }
+  html, body { margin: 0; height: 100%; }
+  body { background: var(--bg); color: var(--fg); font-family: system-ui, -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif;
+         display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 24px 20px; text-align: center; }
+  .logo { font-size: 44px; font-weight: 800; letter-spacing: .18em; margin: 0 0 4px; padding-left: .18em; }
+  .kana { color: var(--muted); font-size: 13px; letter-spacing: .3em; margin: 0 0 28px; }
+  .knuckles { display: flex; gap: 10px; justify-content: center; margin-bottom: 28px; }
+  .knuckles span { width: 22px; height: 22px; border-radius: 7px; background: var(--accent); opacity: .9; }
+  .knuckles span:nth-child(2), .knuckles span:nth-child(3) { transform: translateY(-6px); }
+  .tagline { font-size: 17px; line-height: 1.6; margin: 0 0 32px; }
+  .card { width: 100%; max-width: 360px; background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 22px 20px; }
+  button { width: 100%; padding: 15px; border: 0; border-radius: 12px; background: var(--accent); color: var(--accent-fg);
+           font-size: 16px; font-weight: 700; cursor: pointer; }
+  button:disabled { opacity: .45; cursor: default; }
+  button.ghost { background: var(--soft); color: var(--fg); margin-top: 10px; }
+  .note { color: var(--muted); font-size: 12.5px; margin: 12px 0 0; line-height: 1.6; }
+  .err { color: var(--err); font-size: 13px; margin: 12px 0 0; min-height: 1em; }
+  .hello { font-size: 15px; color: var(--muted); margin: 0; }
+  .name { font-size: 24px; font-weight: 800; margin: 4px 0 18px; word-break: break-all; }
+  .hidden { display: none; }
+  .soon { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 10px; background: var(--line); color: var(--muted); margin-left: 6px; vertical-align: middle; }
 </style>
 </head>
 <body>
-<h1>グータッチ 動作チェック</h1>
-<p class="sub">Pi Browserで開いて、上から順に試してね。結果はスクショで送ればOK。</p>
 
-<div class="card">
-  <h2>1. 加速度センサ</h2>
-  <div class="row"><span>使えるか</span><span id="motionStatus">未確認</span></div>
-  <div class="big" id="accNow">-</div>
-  <div class="bar"><i id="accBar"></i></div>
-  <div class="row" style="margin-top:6px"><span>最大値</span><span id="accMax">-</span></div>
-  <div class="row"><span>グータッチ検知回数</span><span id="bumpCount">0</span></div>
-  <button id="motionBtn">加速度を測りはじめる</button>
-  <ol>
-    <li>ボタンを押して、スマホを手に持つ</li>
-    <li>机や手のひらに、軽くグータッチする</li>
-    <li>「検知回数」が増えればOK</li>
-  </ol>
+<h1 class="logo">KNCKL</h1>
+<p class="kana">ナックル</p>
+<div class="knuckles" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+<p class="tagline">同じ趣味の人と、街で出会って<br>拳を合わせよう。</p>
+
+<div class="card" id="loginCard">
+  <button id="loginBtn">Piでログイン</button>
+  <p class="err" id="err"></p>
+  <p class="note">Pi Browserで開いてね。<br>ユーザー名だけを受け取ります。</p>
 </div>
 
-<div class="card">
-  <h2>2. Bluetooth（BLE）</h2>
-  <div class="row"><span>機能があるか</span><span id="bleApi">未確認</span></div>
-  <div class="row"><span>実際に使えるか</span><span id="bleAvail">未確認</span></div>
-  <button id="bleBtn">近くのBLE機器を探してみる</button>
-</div>
-
-<div class="card">
-  <h2>3. 位置情報（GPS）</h2>
-  <div class="row"><span>取れるか</span><span id="geoStatus">未確認</span></div>
-  <div class="row"><span>精度</span><span id="geoAcc">-</span></div>
-  <button id="geoBtn">位置を取ってみる</button>
-</div>
-
-<div class="card">
-  <h2>4. 環境</h2>
-  <div class="row"><span>Pi Browserか</span><span id="isPi">-</span></div>
-  <div class="row"><span>Pi SDK</span><span id="piSdk">読み込み中</span></div>
-  <div id="log"></div>
+<div class="card hidden" id="homeCard">
+  <p class="hello">ようこそ</p>
+  <p class="name" id="username"></p>
+  <button disabled>趣味を登録する<span class="soon">準備中</span></button>
+  <button class="ghost" disabled>グータッチモード<span class="soon">準備中</span></button>
 </div>
 
 <script src="https://sdk.minepi.com/pi-sdk.js"></script>
 <script>
-const $ = id => document.getElementById(id);
-const log = m => { $('log').textContent += m + '\n'; };
-const set = (id, ok, text) => { const el = $(id); el.textContent = text; el.className = ok ? 'ok' : 'ng'; };
+  const $ = id => document.getElementById(id);
+  const showErr = msg => { $('err').textContent = msg; };
 
-log('UA: ' + navigator.userAgent);
-set('isPi', /PiBrowser/i.test(navigator.userAgent), /PiBrowser/i.test(navigator.userAgent) ? 'はい' : 'いいえ（普通のブラウザ）');
-setTimeout(() => {
-  if (window.Pi) {
-    try { Pi.init({ version: '2.0', sandbox: true }); set('piSdk', true, '読み込めた'); }
-    catch (e) { set('piSdk', false, '初期化エラー'); log('Pi.init: ' + e); }
-  } else set('piSdk', false, '読み込めない');
-}, 1500);
-
-// 1. Motion
-const THRESHOLD = 25;      // m/s^2 (gravity ~9.8). Bump spikes usually exceed this.
-const COOLDOWN = 600;      // ms between detections
-let max = 0, count = 0, last = 0, gotEvent = false;
-function onMotion(e) {
-  const a = e.accelerationIncludingGravity || e.acceleration;
-  if (!a || a.x == null) return;
-  if (!gotEvent) { gotEvent = true; set('motionStatus', true, '使える'); }
-  const mag = Math.sqrt(a.x*a.x + a.y*a.y + a.z*a.z);
-  $('accNow').textContent = mag.toFixed(1) + ' m/s²';
-  $('accBar').style.width = Math.min(100, mag / 40 * 100) + '%';
-  if (mag > max) { max = mag; $('accMax').textContent = max.toFixed(1) + ' m/s²'; }
-  const now = Date.now();
-  if (mag > THRESHOLD && now - last > COOLDOWN) {
-    last = now; count++; $('bumpCount').textContent = count;
-    log('bump #' + count + ' ' + mag.toFixed(1) + ' m/s² @ ' + new Date(now).toISOString());
-    if (navigator.vibrate) navigator.vibrate(80);
-  }
-}
-$('motionBtn').onclick = async () => {
-  if (!('DeviceMotionEvent' in window)) { set('motionStatus', false, '非対応'); return; }
+  let piReady = false;
   try {
-    if (typeof DeviceMotionEvent.requestPermission === 'function') {
-      const r = await DeviceMotionEvent.requestPermission();
-      if (r !== 'granted') { set('motionStatus', false, '許可されなかった'); return; }
-    }
-    window.addEventListener('devicemotion', onMotion);
-    $('motionStatus').textContent = '待機中…（スマホを動かして）';
-    $('motionStatus').className = '';
-    setTimeout(() => { if (!gotEvent) set('motionStatus', false, 'データが来ない'); }, 4000);
-  } catch (e) { set('motionStatus', false, 'エラー'); log('motion: ' + e); }
-};
-
-// 2. BLE
-const hasBle = !!(navigator.bluetooth);
-set('bleApi', hasBle, hasBle ? 'ある' : 'ない');
-if (hasBle && navigator.bluetooth.getAvailability) {
-  navigator.bluetooth.getAvailability().then(v => set('bleAvail', v, v ? '使える' : '使えない')).catch(e => log('ble avail: ' + e));
-}
-$('bleBtn').onclick = async () => {
-  if (!hasBle) { set('bleAvail', false, '機能がない'); return; }
-  try {
-    const d = await navigator.bluetooth.requestDevice({ acceptAllDevices: true });
-    set('bleAvail', true, '使える（' + (d.name || '名前なし') + '）');
+    Pi.init({ version: "2.0", sandbox: false });
+    piReady = true;
   } catch (e) {
-    const cancelled = /cancel|chooser/i.test(String(e));
-    set('bleAvail', cancelled, cancelled ? '画面は出た（使えそう）' : '使えない');
-    log('ble: ' + e);
+    showErr('Pi SDKを読み込めませんでした。Pi Browserで開いているか確認してね。');
   }
-};
 
-// 3. Geo
-$('geoBtn').onclick = () => {
-  if (!navigator.geolocation) { set('geoStatus', false, '非対応'); return; }
-  $('geoStatus').textContent = '取得中…';
-  navigator.geolocation.getCurrentPosition(
-    p => { set('geoStatus', true, '取れた'); $('geoAcc').textContent = '±' + Math.round(p.coords.accuracy) + ' m'; },
-    e => { set('geoStatus', false, '取れない'); log('geo: ' + e.message); },
-    { enableHighAccuracy: true, timeout: 10000 }
-  );
-};
+  // Required by the SDK. KNCKL doesn't take payments yet, so just log it.
+  function onIncompletePaymentFound(payment) { console.log('incomplete payment', payment); }
+
+  function showHome(user) {
+    $('username').textContent = '@' + user.username;
+    $('loginCard').classList.add('hidden');
+    $('homeCard').classList.remove('hidden');
+  }
+
+  $('loginBtn').onclick = async () => {
+    if (!piReady) return;
+    showErr('');
+    $('loginBtn').disabled = true;
+    $('loginBtn').textContent = 'ログイン中…';
+    try {
+      const auth = await Pi.authenticate(['username'], onIncompletePaymentFound);
+      showHome(auth.user);
+    } catch (e) {
+      console.error(e);
+      showErr('ログインできませんでした。もう一度試してね。');
+      $('loginBtn').disabled = false;
+      $('loginBtn').textContent = 'Piでログイン';
+    }
+  };
 </script>
 </body>
 </html>
