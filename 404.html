@@ -4,95 +4,274 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>KNCKL</title>
+<!-- KNCKL v1.1 (2026-12-08): 趣味の登録画面を追加 -->
 <style>
   :root {
     --bg: #FBFAFF; --fg: #1E1A3A; --muted: #6B6880; --card: #FFFFFF; --line: #E4E1F2;
-    --accent: #5B4FD6; --accent-fg: #FFFFFF; --soft: #EEEDFE; --err: #B4322F;
+    --accent: #5B4FD6; --accent-fg: #FFFFFF; --soft: #EEEDFE; --soft-fg: #3C3489; --err: #B4322F;
   }
   @media (prefers-color-scheme: dark) {
     :root { --bg: #14121F; --fg: #F1EFFC; --muted: #A9A6BD; --card: #1E1B2D; --line: #2F2B44;
-            --accent: #8F86F0; --accent-fg: #14121F; --soft: #26223A; --err: #F09595; }
+            --accent: #8F86F0; --accent-fg: #14121F; --soft: #2B2645; --soft-fg: #CECBF6; --err: #F09595; }
   }
-  * { box-sizing: border-box; }
-  html, body { margin: 0; height: 100%; }
-  body { background: var(--bg); color: var(--fg); font-family: system-ui, -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif;
-         display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 24px 20px; text-align: center; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; }
+  body { background: var(--bg); color: var(--fg); font-family: system-ui, -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif; line-height: 1.6; }
+  .view { min-height: 100vh; padding: 24px 18px 40px; max-width: 480px; margin: 0 auto; }
+  .hidden { display: none !important; }
+  .center { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+
   .logo { font-size: 44px; font-weight: 800; letter-spacing: .18em; margin: 0 0 4px; padding-left: .18em; }
-  .kana { color: var(--muted); font-size: 13px; letter-spacing: .3em; margin: 0 0 28px; }
-  .knuckles { display: flex; gap: 10px; justify-content: center; margin-bottom: 28px; }
-  .knuckles span { width: 22px; height: 22px; border-radius: 7px; background: var(--accent); opacity: .9; }
+  .kana { color: var(--muted); font-size: 13px; letter-spacing: .3em; margin: 0 0 24px; }
+  .knuckles { display: flex; gap: 10px; justify-content: center; margin-bottom: 24px; }
+  .knuckles span { width: 22px; height: 22px; border-radius: 7px; background: var(--accent); }
   .knuckles span:nth-child(2), .knuckles span:nth-child(3) { transform: translateY(-6px); }
-  .tagline { font-size: 17px; line-height: 1.6; margin: 0 0 32px; }
-  .card { width: 100%; max-width: 360px; background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 22px 20px; }
-  button { width: 100%; padding: 15px; border: 0; border-radius: 12px; background: var(--accent); color: var(--accent-fg);
-           font-size: 16px; font-weight: 700; cursor: pointer; }
-  button:disabled { opacity: .45; cursor: default; }
-  button.ghost { background: var(--soft); color: var(--fg); margin-top: 10px; }
-  .note { color: var(--muted); font-size: 12.5px; margin: 12px 0 0; line-height: 1.6; }
-  .err { color: var(--err); font-size: 13px; margin: 12px 0 0; min-height: 1em; }
-  .hello { font-size: 15px; color: var(--muted); margin: 0; }
-  .name { font-size: 24px; font-weight: 800; margin: 4px 0 18px; word-break: break-all; }
-  .hidden { display: none; }
-  .soon { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 10px; background: var(--line); color: var(--muted); margin-left: 6px; vertical-align: middle; }
+  .tagline { font-size: 17px; margin: 0 0 28px; }
+
+  .card { width: 100%; background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 20px 18px; }
+  button { font: inherit; cursor: pointer; }
+  .btn { width: 100%; padding: 14px; border: 0; border-radius: 12px; background: var(--accent); color: var(--accent-fg); font-size: 16px; font-weight: 700; }
+  .btn:disabled { opacity: .45; cursor: default; }
+  .btn.ghost { background: var(--soft); color: var(--soft-fg); margin-top: 10px; }
+  .note { color: var(--muted); font-size: 12.5px; margin: 12px 0 0; }
+  .err { color: var(--err); font-size: 13px; margin: 10px 0 0; min-height: 1em; }
+  .hello { font-size: 14px; color: var(--muted); margin: 0; }
+  .name { font-size: 24px; font-weight: 800; margin: 2px 0 16px; word-break: break-all; }
+  .soon { font-size: 11px; padding: 2px 8px; border-radius: 10px; background: var(--line); color: var(--muted); margin-left: 6px; vertical-align: middle; font-weight: 500; }
+
+  .summary { text-align: left; margin: 0 0 16px; }
+  .summary h3 { font-size: 13px; color: var(--muted); font-weight: 500; margin: 0 0 6px; }
+  .sumcat { margin-bottom: 8px; }
+  .sumcat b { font-size: 14px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+  .chip { font-size: 13px; padding: 5px 11px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); color: var(--fg); }
+  .chip.small { font-size: 12px; padding: 3px 9px; background: var(--soft); color: var(--soft-fg); border-color: transparent; }
+  .chip.on { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
+
+  .top { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+  .back { border: 0; background: none; color: var(--accent); font-size: 15px; padding: 6px 0; }
+  h2 { font-size: 20px; margin: 4px 0 4px; }
+  .lead { color: var(--muted); font-size: 13.5px; margin: 0 0 14px; }
+  .counter { display: inline-block; font-size: 12px; padding: 2px 10px; border-radius: 999px; background: var(--soft); color: var(--soft-fg); margin-bottom: 12px; }
+
+  .cat { border: 1px solid var(--line); background: var(--card); border-radius: 14px; margin-bottom: 10px; overflow: hidden; }
+  .cat-head { width: 100%; display: flex; align-items: center; gap: 10px; padding: 13px 14px; border: 0; background: none; color: var(--fg); text-align: left; }
+  .cat-head .ico { font-size: 20px; width: 28px; text-align: center; }
+  .cat-head .ttl { flex: 1; font-size: 15px; font-weight: 700; }
+  .cat-head .chk { width: 22px; height: 22px; border-radius: 7px; border: 2px solid var(--line); display: flex; align-items: center; justify-content: center; font-size: 13px; color: var(--accent-fg); }
+  .cat.on { border-color: var(--accent); }
+  .cat.on .chk { background: var(--accent); border-color: var(--accent); }
+  .cat.dim .cat-head { opacity: .45; }
+  .cat-body { padding: 0 14px 14px; }
+  .cat-body .hint { font-size: 12px; color: var(--muted); margin: 0 0 8px; }
+
+  .bar { position: sticky; bottom: 0; background: var(--bg); padding: 12px 0 4px; margin-top: 8px; }
+  .req { display: block; margin: 14px auto 0; border: 0; background: none; color: var(--accent); font-size: 13px; text-decoration: underline; }
+  .toast { position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%); background: var(--fg); color: var(--bg); padding: 10px 16px; border-radius: 10px; font-size: 14px; opacity: 0; transition: opacity .25s; pointer-events: none; }
+  .toast.show { opacity: .95; }
 </style>
 </head>
 <body>
 
-<h1 class="logo">KNCKL</h1>
-<p class="kana">ナックル</p>
-<div class="knuckles" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
-<p class="tagline">同じ趣味の人と、街で出会って<br>拳を合わせよう。</p>
+<!-- Login -->
+<section class="view center" id="vLogin">
+  <h1 class="logo">KNCKL</h1>
+  <p class="kana">ナックル</p>
+  <div class="knuckles" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+  <p class="tagline">同じ趣味の人と、街で出会って<br>拳を合わせよう。</p>
+  <div class="card">
+    <button class="btn" id="loginBtn">Piでログイン</button>
+    <p class="err" id="loginErr"></p>
+    <p class="note">Pi Browserで開いてね。<br>ユーザー名だけを受け取ります。</p>
+  </div>
+</section>
 
-<div class="card" id="loginCard">
-  <button id="loginBtn">Piでログイン</button>
-  <p class="err" id="err"></p>
-  <p class="note">Pi Browserで開いてね。<br>ユーザー名だけを受け取ります。</p>
-</div>
+<!-- Home -->
+<section class="view center hidden" id="vHome">
+  <h1 class="logo" style="font-size:32px">KNCKL</h1>
+  <p class="kana">ナックル</p>
+  <div class="card">
+    <p class="hello">ようこそ</p>
+    <p class="name" id="username"></p>
+    <div class="summary hidden" id="summary">
+      <h3>あなたの趣味</h3>
+      <div id="summaryList"></div>
+    </div>
+    <button class="btn" id="toHobbies">趣味を登録する</button>
+    <button class="btn ghost" disabled>グータッチモード<span class="soon">準備中</span></button>
+  </div>
+</section>
 
-<div class="card hidden" id="homeCard">
-  <p class="hello">ようこそ</p>
-  <p class="name" id="username"></p>
-  <button disabled>趣味を登録する<span class="soon">準備中</span></button>
-  <button class="ghost" disabled>グータッチモード<span class="soon">準備中</span></button>
-</div>
+<!-- Hobbies -->
+<section class="view hidden" id="vHobbies">
+  <div class="top"><button class="back" id="backBtn">← 戻る</button></div>
+  <h2>趣味を選ぼう</h2>
+  <p class="lead">カテゴリーを最大3つ選んで、その中の好きなことにチェックしてね。同じカテゴリーの人が近くにいると通知が届くよ。</p>
+  <span class="counter" id="counter">0 / 3 カテゴリー</span>
+  <div id="cats"></div>
+  <button class="req" id="reqBtn">リストにない趣味をリクエスト</button>
+  <div class="bar">
+    <p class="err" id="saveErr"></p>
+    <button class="btn" id="saveBtn">保存する</button>
+  </div>
+</section>
+
+<div class="toast" id="toast"></div>
+<p style="text-align:center;color:var(--muted);font-size:11px;margin:0 0 16px">KNCKL v1.1</p>
 
 <script src="https://sdk.minepi.com/pi-sdk.js"></script>
 <script>
-  const $ = id => document.getElementById(id);
-  const showErr = msg => { $('err').textContent = msg; };
+const CATEGORIES = [
+  { id: 'eng',   icon: '🔧', name: '工学・ものづくり', tags: ['電子工作','プログラミング','無線','ロボット','3Dプリンタ','車・バイク整備'] },
+  { id: 'music', icon: '🎸', name: '音楽', tags: ['ギター','ベース','DTM','ジャズ','ライブ参戦','カラオケ'] },
+  { id: 'arts',  icon: '📚', name: '文化・文系', tags: ['読書','歴史','語学','映画','アニメ・漫画','哲学'] },
+  { id: 'out',   icon: '⛺', name: 'アウトドア', tags: ['キャンプ','登山','釣り','ツーリング','自転車','旅行'] },
+  { id: 'sport', icon: '⚽', name: 'スポーツ', tags: ['サッカー','筋トレ','ランニング','バスケ','格闘技','観戦'] },
+  { id: 'art',   icon: '📷', name: 'アート・クリエイティブ', tags: ['写真','イラスト','デザイン','動画編集','ファッション'] },
+  { id: 'food',  icon: '☕', name: '食・お酒', tags: ['カフェ巡り','料理','ラーメン','ワイン','クラフトビール'] },
+  { id: 'game',  icon: '🎮', name: 'ゲーム', tags: ['スマホゲーム','PCゲーム','ボードゲーム','eスポーツ'] },
+  { id: 'learn', icon: '🎓', name: '学び・キャリア', tags: ['資格勉強','投資・仮想通貨','起業','副業'] },
+];
+const MAX_CATS = 3;
 
-  let piReady = false;
+const $ = id => document.getElementById(id);
+let user = null;
+// selection: { catId: Set(tags) }
+let sel = {};
+
+function show(view) {
+  ['vLogin','vHome','vHobbies'].forEach(v => $(v).classList.toggle('hidden', v !== view));
+  window.scrollTo(0, 0);
+}
+function toast(msg) {
+  const t = $('toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+// ---- storage (this device only for now; moves to the server later) ----
+const key = () => 'knckl:hobbies:' + (user ? user.uid : 'guest');
+function load() {
   try {
-    Pi.init({ version: "2.0", sandbox: false });
-    piReady = true;
-  } catch (e) {
-    showErr('Pi SDKを読み込めませんでした。Pi Browserで開いているか確認してね。');
-  }
+    const raw = localStorage.getItem(key());
+    if (!raw) return {};
+    const obj = JSON.parse(raw), out = {};
+    for (const c in obj) out[c] = new Set(obj[c]);
+    return out;
+  } catch (e) { return {}; }
+}
+function save() {
+  try {
+    const obj = {};
+    for (const c in sel) obj[c] = [...sel[c]];
+    localStorage.setItem(key(), JSON.stringify(obj));
+    return true;
+  } catch (e) { return false; }
+}
 
-  // Required by the SDK. KNCKL doesn't take payments yet, so just log it.
-  function onIncompletePaymentFound(payment) { console.log('incomplete payment', payment); }
+// ---- home ----
+function renderHome() {
+  $('username').textContent = '@' + user.username;
+  const ids = Object.keys(sel);
+  $('summary').classList.toggle('hidden', ids.length === 0);
+  $('toHobbies').textContent = ids.length ? '趣味を編集する' : '趣味を登録する';
+  $('summaryList').innerHTML = '';
+  CATEGORIES.filter(c => sel[c.id]).forEach(c => {
+    const d = document.createElement('div'); d.className = 'sumcat';
+    d.innerHTML = '<b>' + c.icon + ' ' + c.name + '</b><div class="chips"></div>';
+    const chips = d.querySelector('.chips');
+    [...sel[c.id]].forEach(t => { const s = document.createElement('span'); s.className = 'chip small'; s.textContent = t; chips.appendChild(s); });
+    $('summaryList').appendChild(d);
+  });
+  show('vHome');
+}
 
-  function showHome(user) {
-    $('username').textContent = '@' + user.username;
-    $('loginCard').classList.add('hidden');
-    $('homeCard').classList.remove('hidden');
-  }
-
-  $('loginBtn').onclick = async () => {
-    if (!piReady) return;
-    showErr('');
-    $('loginBtn').disabled = true;
-    $('loginBtn').textContent = 'ログイン中…';
-    try {
-      const auth = await Pi.authenticate(['username'], onIncompletePaymentFound);
-      showHome(auth.user);
-    } catch (e) {
-      console.error(e);
-      showErr('ログインできませんでした。もう一度試してね。');
-      $('loginBtn').disabled = false;
-      $('loginBtn').textContent = 'Piでログイン';
+// ---- hobbies ----
+let draft = {};
+function openHobbies() {
+  draft = {};
+  for (const c in sel) draft[c] = new Set(sel[c]);
+  $('saveErr').textContent = '';
+  renderCats();
+  show('vHobbies');
+}
+function renderCats() {
+  const n = Object.keys(draft).length;
+  $('counter').textContent = n + ' / ' + MAX_CATS + ' カテゴリー';
+  const box = $('cats'); box.innerHTML = '';
+  CATEGORIES.forEach(c => {
+    const on = !!draft[c.id];
+    const el = document.createElement('div');
+    el.className = 'cat' + (on ? ' on' : '') + (!on && n >= MAX_CATS ? ' dim' : '');
+    el.innerHTML =
+      '<button class="cat-head" type="button"><span class="ico">' + c.icon + '</span>' +
+      '<span class="ttl">' + c.name + '</span><span class="chk">' + (on ? '✓' : '') + '</span></button>' +
+      (on ? '<div class="cat-body"><p class="hint">好きなものをタップ（複数OK）</p><div class="chips"></div></div>' : '');
+    el.querySelector('.cat-head').onclick = () => toggleCat(c.id);
+    if (on) {
+      const chips = el.querySelector('.chips');
+      c.tags.forEach(t => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'chip' + (draft[c.id].has(t) ? ' on' : '');
+        b.textContent = t;
+        b.onclick = () => { draft[c.id].has(t) ? draft[c.id].delete(t) : draft[c.id].add(t); $('saveErr').textContent = ''; renderCats(); };
+        chips.appendChild(b);
+      });
     }
-  };
+    box.appendChild(el);
+  });
+}
+function toggleCat(id) {
+  if (draft[id]) { delete draft[id]; }
+  else {
+    if (Object.keys(draft).length >= MAX_CATS) { toast('カテゴリーは3つまでだよ'); return; }
+    draft[id] = new Set();
+  }
+  $('saveErr').textContent = '';
+  renderCats();
+}
+$('saveBtn').onclick = () => {
+  const ids = Object.keys(draft);
+  if (ids.length === 0) { $('saveErr').textContent = 'カテゴリーを1つ以上選んでね'; return; }
+  const empty = CATEGORIES.find(c => draft[c.id] && draft[c.id].size === 0);
+  if (empty) { $('saveErr').textContent = '「' + empty.name + '」の中から1つ以上タップしてね'; return; }
+  sel = draft;
+  if (!save()) { toast('この端末に保存できなかった…'); }
+  else { toast('保存したよ'); }
+  renderHome();
+};
+$('backBtn').onclick = () => renderHome();
+$('toHobbies').onclick = openHobbies;
+$('reqBtn').onclick = () => toast('リクエスト機能は準備中だよ');
+
+// ---- Pi login ----
+let piReady = false;
+try { Pi.init({ version: '2.0', sandbox: false }); piReady = true; } catch (e) {}
+
+function onIncompletePaymentFound(payment) { console.log('incomplete payment', payment); }
+
+async function login(silent) {
+  if (!piReady) { if (!silent) $('loginErr').textContent = 'Pi Browserで開いてね。'; return; }
+  const btn = $('loginBtn');
+  btn.disabled = true; btn.textContent = 'ログイン中…';
+  if (!silent) $('loginErr').textContent = '';
+  const timeout = new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 15000));
+  try {
+    const auth = await Promise.race([Pi.authenticate(['username'], onIncompletePaymentFound), timeout]);
+    user = auth.user;
+    sel = load();
+    renderHome();
+  } catch (e) {
+    console.error(e);
+    btn.disabled = false; btn.textContent = 'Piでログイン';
+    if (!silent) $('loginErr').textContent = e.message === 'timeout'
+      ? '応答がないよ。Pi Browserで開いてるか確認してね。'
+      : 'ログインできなかった。もう一度試してね。';
+  }
+}
+$('loginBtn').onclick = () => login(false);
+// Inside Pi Browser, sign in automatically so returning users skip the button.
+if (/PiBrowser/i.test(navigator.userAgent)) login(true);
 </script>
 </body>
 </html>
