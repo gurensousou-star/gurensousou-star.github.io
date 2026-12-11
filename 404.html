@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>KNCKL</title>
-<!-- KNCKL v1.1 (2026-12-08): 趣味の登録画面を追加 -->
+<!-- KNCKL v1.2 (2026-12-11): 趣味をSupabaseに保存 -->
 <style>
   :root {
     --bg: #FBFAFF; --fg: #1E1A3A; --muted: #6B6880; --card: #FFFFFF; --line: #E4E1F2;
@@ -117,7 +117,7 @@
 </section>
 
 <div class="toast" id="toast"></div>
-<p style="text-align:center;color:var(--muted);font-size:11px;margin:0 0 16px">KNCKL v1.1</p>
+<p style="text-align:center;color:var(--muted);font-size:11px;margin:0 0 16px">KNCKL v1.2</p>
 
 <script src="https://sdk.minepi.com/pi-sdk.js"></script>
 <script>
@@ -148,24 +148,48 @@ function toast(msg) {
   clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), 2200);
 }
 
-// ---- storage (this device only for now; moves to the server later) ----
+// ---- storage: Supabase (shared) + this device (backup) ----
+const SB_URL = 'https://sfgtghzzvclbxitorkdf.supabase.co';
+const SB_KEY = 'sb_publishable_AlhgoqG85NLeITEk_-7XXA_0t-LNOz9';
+const sbHeaders = { 'apikey': SB_KEY, 'Content-Type': 'application/json' };
+
 const key = () => 'knckl:hobbies:' + (user ? user.uid : 'guest');
-function load() {
-  try {
-    const raw = localStorage.getItem(key());
-    if (!raw) return {};
-    const obj = JSON.parse(raw), out = {};
-    for (const c in obj) out[c] = new Set(obj[c]);
-    return out;
-  } catch (e) { return {}; }
+const toSets = obj => { const out = {}; for (const c in obj || {}) out[c] = new Set(obj[c]); return out; };
+const toPlain = sets => { const obj = {}; for (const c in sets) obj[c] = [...sets[c]]; return obj; };
+
+function loadLocal() {
+  try { const raw = localStorage.getItem(key()); return raw ? toSets(JSON.parse(raw)) : {}; }
+  catch (e) { return {}; }
 }
-function save() {
+function saveLocal() {
+  try { localStorage.setItem(key(), JSON.stringify(toPlain(sel))); } catch (e) {}
+}
+async function fetchProfile() {
+  const r = await fetch(SB_URL + '/rest/v1/profiles?select=hobbies&pi_uid=eq.' + encodeURIComponent(user.uid), { headers: sbHeaders });
+  if (!r.ok) throw new Error('fetch ' + r.status);
+  const rows = await r.json();
+  return rows.length ? rows[0] : null;
+}
+async function upsertProfile() {
+  const r = await fetch(SB_URL + '/rest/v1/profiles', {
+    method: 'POST',
+    headers: { ...sbHeaders, 'Prefer': 'resolution=merge-duplicates,return=minimal' },
+    body: JSON.stringify({ pi_uid: user.uid, username: user.username, hobbies: toPlain(sel), updated_at: new Date().toISOString() })
+  });
+  if (!r.ok) throw new Error('save ' + r.status + ' ' + (await r.text()));
+}
+// On login: prefer the server copy; if there is none yet, push this device's copy up.
+async function load() {
+  const local = loadLocal();
   try {
-    const obj = {};
-    for (const c in sel) obj[c] = [...sel[c]];
-    localStorage.setItem(key(), JSON.stringify(obj));
-    return true;
-  } catch (e) { return false; }
+    const row = await fetchProfile();
+    if (row) { sel = toSets(row.hobbies); saveLocal(); }
+    else { sel = local; await upsertProfile(); }
+  } catch (e) { console.error(e); sel = local; toast('サーバーにつながらないから、この端末のデータを使うね'); }
+}
+async function save() {
+  saveLocal();
+  try { await upsertProfile(); return true; } catch (e) { console.error(e); return false; }
 }
 
 // ---- home ----
@@ -230,14 +254,16 @@ function toggleCat(id) {
   $('saveErr').textContent = '';
   renderCats();
 }
-$('saveBtn').onclick = () => {
+$('saveBtn').onclick = async () => {
   const ids = Object.keys(draft);
   if (ids.length === 0) { $('saveErr').textContent = 'カテゴリーを1つ以上選んでね'; return; }
   const empty = CATEGORIES.find(c => draft[c.id] && draft[c.id].size === 0);
   if (empty) { $('saveErr').textContent = '「' + empty.name + '」の中から1つ以上タップしてね'; return; }
   sel = draft;
-  if (!save()) { toast('この端末に保存できなかった…'); }
-  else { toast('保存したよ'); }
+  $('saveBtn').disabled = true; $('saveBtn').textContent = '保存中…';
+  const ok = await save();
+  $('saveBtn').disabled = false; $('saveBtn').textContent = '保存する';
+  toast(ok ? '保存したよ' : 'サーバーに保存できなかった。この端末には保存したよ');
   renderHome();
 };
 $('backBtn').onclick = () => renderHome();
@@ -259,7 +285,8 @@ async function login(silent) {
   try {
     const auth = await Promise.race([Pi.authenticate(['username'], onIncompletePaymentFound), timeout]);
     user = auth.user;
-    sel = load();
+    btn.textContent = '読み込み中…';
+    await load();
     renderHome();
   } catch (e) {
     console.error(e);
